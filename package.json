@@ -1,0 +1,15 @@
+{
+  "name": "proyecto_mona",
+  "version": "1.0.0",
+  "description": "visualizacion de datos esp32 con motor",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "alan",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^39.2.4"
+  }
+}
