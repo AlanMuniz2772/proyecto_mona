@@ -1,20 +1,18 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8" />
-    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
-    />
-    <meta
-      http-equiv="X-Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
-    />
-    <title>Proyecto Mona</title>
-  </head>
-  <body>
-    <h1>Proyecto mona</h1>
-    <p>👋</p>
-  </body>
-</html>
+<script>
+  // Enviar texto al ESP32
+  function sendMessage() {
+    const input = document.getElementById('msg');
+    window.electronAPI.sendToSerial(input.value);
+  }
+
+  // Escuchar datos del ESP32
+  window.electronAPI.onSerialData((data) => {
+    const log = document.getElementById('log');
+    log.value += data + '\n';
+  });
+</script>
+
+<p>hola</p>
+<input id="msg" type="text">
+<button onclick="sendMessage()">Enviar</button>
+<textarea id="log" rows="10" cols="40"></textarea>

@@ -10,6 +10,10 @@
   "author": "alan",
   "license": "ISC",
   "devDependencies": {
-    "electron": "^39.2.4"
+    "electron": "^39.2.4",
+    "electron-reload": "^2.0.0-alpha.1"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
   }
 }
