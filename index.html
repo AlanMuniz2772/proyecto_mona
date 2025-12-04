@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>Sistema HMI - Control Motor</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="motor.css">
   
 </head>
 <body>
@@ -47,11 +48,33 @@
       <section class="panel">
         <div class="panel-title">DIRECCIÓN Y MODO</div>
         <div class="panel-body">
-          <button onclick="set_to_horario()">Horario</button>
-          <button onclick="set_to_antihorario()">Antihorario</button>
-          <button onclick="set_to_simple()">simple</button>
-          <button onclick="set_to_doble()">doble</button>
-          <button onclick="set_to_medio_paso()">medio paso</button>
+          <div>
+            <label>
+              <input type="radio" name="opcion" value="horario" onchange="cambiarModo(this.value)" checked>
+              Horario
+            </label>
+
+            <label>
+              <input type="radio" name="opcion" value="antihorario" onchange="cambiarModo(this.value)">
+              Antihorario
+            </label>
+          </div>
+          <div>
+            <label>
+              <input type="radio" name="step-mode" value="simple" onchange="cambiarModo(this.value)">
+              Paso simple
+            </label>
+
+            <label>
+              <input type="radio" name="step-mode" value="medio" onchange="cambiarModo(this.value)" checked>
+              Medio paso
+            </label>
+
+            <label>
+              <input type="radio" name="step-mode" value="doble" onchange="cambiarModo(this.value)">
+              Paso doble
+          </div>
+          
         </div>
       </section>
 
@@ -60,6 +83,7 @@
         <div class="panel-body">
           <button id="start-button" onclick="start_motor()">start</button>
           <button id="stop-button" onclick="stop_motor()">stop</button>
+          <button onclick="resetMotorGauge()">reset</button>
         </div>
       </section>
 
@@ -85,8 +109,15 @@
       <section class="panel">
         <div class="panel-title">Posición del Motor (0-360°)</div>
         <div class="panel-body">
-          <div class="motor-gauge-placeholder">
-            Aquí va el indicador circular del motor
+          <div class="motor-gauge">
+            <div class="gauge-circle">
+              <div class="gauge-needle"></div>
+              <div class="gauge-center"></div>
+              <div class="gauge-label">
+                <div id="gauge-angle">0°</div>
+                <div id="gauge-mode">Half step · CW</div>
+                <div id="gauge-rpm">RPM: 10</div>
+            </div>
           </div>
         </div>
       </section>
@@ -128,9 +159,7 @@
 
   </div>
 </body>
-<script src="script.js"></script>
+<script  src="script.js"></script>
+
 </html>
 
-<script>
-
-</script>
