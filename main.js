@@ -1,17 +1,19 @@
 const { app, BrowserWindow, ipcMain } = require('electron/main')
 const path = require('path')
 const { SerialPort } = require('serialport');
+const fs = require('fs');
+
 
 let port;
 let renderer;
 
-try {
-  require('electron-reload')(__dirname, {
+// try {
+//   require('electron-reload')(__dirname, {
 
-  });
-} catch (err) {
-  console.log('electron-reload not loaded in production');
-}
+//   });
+// } catch (err) {
+//   console.log('electron-reload not loaded in production');
+// }
 
 
 const createWindow = () => {
@@ -93,6 +95,42 @@ ipcMain.on('send-to-serial', (event, data) => {
   console.log("Enviando a serial:", data);
   if (port && port.isOpen) {
     port.write(data);
+  }
+});
+
+ipcMain.handle('append-data-log', async (event, rows) => {
+  try {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { ok: false, error: 'No hay filas para guardar.' };
+    }
+
+    const filePath = "motor_data_log.txt";
+
+    // Si el archivo no existe, escribimos encabezado
+    let text = '';
+    if (!fs.existsSync(filePath)) {
+      const now = new Date();
+      text += `REPORTE DE MOTOR\n`;
+      text += `USUARIO  FECHA       HORA       DIR  POSICION(°)  VOLTAJE(V)  ALARMA\n`;
+    }
+
+    // Añadimos las filas nuevas
+    rows.forEach(r => {
+      text += `${(r.user || 'Operador').padEnd(8)} `;
+      text += `${(r.date || '').padEnd(10)} `;
+      text += `${(r.time || '').padEnd(10)} `;
+      text += `${(r.dir || '').padEnd(3)} `;
+      text += `${(Math.round(r.position) + '°').padEnd(10)} `;
+      text += `${(r.voltage?.toFixed?.(2) || '0.00').padEnd(9)} `;
+      text += `${(r.alarm || '')}\n`;
+    });
+
+    await fs.promises.appendFile(filePath, text, { encoding: 'utf8' });
+
+    return { ok: true, path: filePath };
+  } catch (err) {
+    console.error('Error appending data log:', err);
+    return { ok: false, error: err.message };
   }
 });
 

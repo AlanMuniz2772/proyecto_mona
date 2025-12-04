@@ -8,4 +8,8 @@ contextBridge.exposeInMainWorld('serialAPI', {
   sendToSerial: (data) => ipcRenderer.send('send-to-serial', data)
 });
 
+contextBridge.exposeInMainWorld('dataAPI', {
+  appendDataLog: (rows) => ipcRenderer.invoke('append-data-log', rows)
+});
+
 ipcRenderer.send('renderer-ready');

@@ -61,12 +61,12 @@
           </div>
           <div>
             <label>
-              <input type="radio" name="step-mode" value="simple" onchange="cambiarModo(this.value)">
+              <input type="radio" name="step-mode" value="simple" onchange="cambiarModo(this.value)" checked>
               Paso simple
             </label>
 
             <label>
-              <input type="radio" name="step-mode" value="medio" onchange="cambiarModo(this.value)" checked>
+              <input type="radio" name="step-mode" value="medio" onchange="cambiarModo(this.value)">
               Medio paso
             </label>
 
@@ -84,28 +84,72 @@
           <button id="start-button" onclick="start_motor()">start</button>
           <button id="stop-button" onclick="stop_motor()">stop</button>
           <button onclick="resetMotorGauge()">reset</button>
+          <div class="data-log-footer">
+            <button onclick="saveDataLogToFile()">Guardar TXT</button>
+          </div>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-title">INDICADORES</div>
-        <div class="panel-body">
-          <!-- Posición actual, voltaje, alarma -->
-          Indicadores de posición, voltaje y estado de alarma...
+        <div class="panel-body indicators-panel">
+          
+          <div class="indicator-row">
+            <span class="indicator-label">Motor angle:</span>
+            <span id="indicator-angle" class="indicator-value">0.0°</span>
+          </div>
+
+          <div class="indicator-row">
+            <span class="indicator-label">Voltage:</span>
+            <span id="indicator-voltage" class="indicator-value">5.00 V</span>
+          </div>
+
+          <div class="indicator-row">
+            <span class="indicator-label">Alarm state:</span>
+            <span id="indicator-alarm" class="indicator-badge indicator-normal">
+              NORMAL
+            </span>
+          </div>
+
+          <div class="indicator-row">
+      <span class="indicator-label">Set angle (°):</span>
+      <span>
+        <input
+          id="manual-angle-input"
+          type="number"
+          min="0"
+          max="360"
+          step="1"
+          value="0"
+          style="width:60px; font-size:11px; padding:2px 4px;"
+        >
+        <button
+          onclick="applyManualMotorAngle()"
+          style="font-size:11px; padding:2px 6px; margin-left:4px;"
+        >
+          Apply
+        </button>
+      </span>
+    </div>
+
         </div>
       </section>
+
 
       <section class="panel">
         <div class="panel-title">REGISTRO DE DATOS</div>
         <div class="panel-body">
-          <!-- Usuario, fecha, etc. -->
-          Campos de usuario, fecha y columnas de registro...
+          <div>
+            <label for="registro-usuario">Usuario:</label>
+            <input id="registro-usuario" type="text" value="Operador">
+          </div>
+          
         </div>
       </section>
     </aside>
 
     <!-- PANEL CENTRAL: POSICIÓN DEL MOTOR -->
-    <main class="main">
+    <div class="main">
       <section class="panel">
         <div class="panel-title">Posición del Motor (0-360°)</div>
         <div class="panel-body">
@@ -121,41 +165,76 @@
           </div>
         </div>
       </section>
-    </main>
+    </div>
 
     <!-- PANEL DERECHO: MONITOR DE VOLTAJE -->
-    <aside class="right">
+    <div class="right">
       <section class="panel">
         <div class="panel-title">Monitor de Voltaje</div>
         <div class="panel-body">
-          <div class="chart-placeholder">
-            Aquí va la gráfica de voltaje vs tiempo
+           <div class="voltage-chart-header">
+            <span id="voltage-current">Voltage: 5.00 V</span>
+            <span id="voltage-range">Range: 0-6 V</span>
+          </div>
+
+          <div class="voltage-chart-container">
+            <canvas id="voltage-canvas"></canvas>
+          </div>
+
+          <div class="voltage-chart-footer">
+            <span>Time</span>
+            <span id="voltage-last-update">Last update: --:--:--</span>
           </div>
         </div>
       </section>
-    </aside>
+    </div>
 
     <!-- PANEL INFERIOR: REGISTRO DEL SISTEMA -->
     <section class="bottom">
-      <section class="panel">
-        <div class="panel-title">REGISTRO DEL SISTEMA</div>
-        <div class="panel-body">
-          <div class="log-area-placeholder">
+  <div class="bottom-grid">
+    
+    <!-- IZQUIERDA: REGISTRO DEL SISTEMA -->
+    <section class="panel">
+      <div class="panel-title">REGISTRO DEL SISTEMA</div>
+      <div class="panel-body">
+        <div class="log-area-placeholder">
+        </div>
+      </div>
+    </section>
 
-          </div>
+    <!-- DERECHA: TABLA DE REGISTRO DE DATOS -->
+    <section class="panel">
+      <div class="panel-title">REGISTRO DE DATOS</div>
+      <div class="panel-body data-log-panel">
 
-          <div class="data-table-tabs">
-            <span>Usuario</span>
-            <span>Fecha</span>
-            <span>Hora</span>
-            <span>Dirección</span>
-            <span>Posición</span>
-            <span>Voltaje</span>
-            <span>Alarma</span>
+        <div class="data-log-table-wrapper">
+          <table class="data-log-table">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Dir</th>
+                <th>Posición (°)</th>
+                <th>Voltaje (V)</th>
+                <th>Alarma</th>
+              </tr>
+            </thead>
+            <tbody id="data-log-body">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+          <div id="data-log-empty" class="data-log-empty">
+            Tabla sin contenido
           </div>
         </div>
-      </section>
+
+      </div>
     </section>
+
+  </div>
+</section>
+
 
   </div>
 </body>

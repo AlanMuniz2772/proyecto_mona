@@ -1,4 +1,9 @@
 let connected = false;
+let voltageRandomInterval = null;
+
+let selectedDirection = 'CW\n';
+let selectedStepMode = 'M1\n'; 
+let selectedRPM = 'R10\n';
 
 async function loadComPorts() {
   const ports = await window.serialAPI.listPorts();
@@ -68,7 +73,11 @@ function registerLog(message) {
 async function start_motor(){
     if(connected){
         window.serialAPI.sendToSerial("S1\n");
+        window.serialAPI.sendToSerial(selectedDirection);
+        window.serialAPI.sendToSerial(selectedStepMode);
+        window.serialAPI.sendToSerial(selectedRPM);
         setMotorRunning(true);
+        startRandomVoltageSimulation();
     }
 }
 
@@ -76,11 +85,13 @@ async function stop_motor(){
     if(connected){
         window.serialAPI.sendToSerial("S0\n");
         setMotorRunning(false);
+        stopRandomVoltageSimulation();
     }
 }
 
 async function set_to_horario(){
     if(connected){
+        selectedDirection = "D1\n";
         window.serialAPI.sendToSerial("D1\n");
         setMotorDirection('CW');
     }
@@ -88,27 +99,31 @@ async function set_to_horario(){
 
 async function set_to_antihorario(){
     if(connected){
-        window.serialAPI.sendToSerial("D0\n");
+        selectedDirection = "D0\n";
+        window.serialAPI.sendToSerial(selectedDirection);
         setMotorDirection('CCW');
     }
 }
 
 async function set_to_simple(){
     if(connected){
-        window.serialAPI.sendToSerial("M1\n");
+        selectedStepMode = "M1\n";
+        window.serialAPI.sendToSerial(selectedStepMode);
         setMotorMode('SIMPLE');
     }
 }
 async function set_to_doble(){
     if(connected){
-        window.serialAPI.sendToSerial("M2\n");
+        selectedStepMode = "M2\n";
+        window.serialAPI.sendToSerial(selectedStepMode);
         setMotorMode('DOUBLE');
     }
 }
 
 async function set_to_medio_paso(){
     if(connected){
-        window.serialAPI.sendToSerial("M3\n");
+        selectedStepMode = "M3\n";
+        window.serialAPI.sendToSerial(selectedStepMode);
         setMotorMode('HALF');
     }
 }
@@ -123,8 +138,8 @@ display.textContent = slider.value;
 // Enviar al ESP32 vía Serial
 slider.addEventListener("change", () => {
     const rpm = slider.value;
-    // Esto lo reemplazas con tu función real de serial
-    window.serialAPI.sendToSerial(`R${rpm}\n`);
+    selectedRPM = `R${rpm}\n`;
+    window.serialAPI.sendToSerial(selectedRPM);
     setMotorRPM(rpm);
 });
 
@@ -190,6 +205,8 @@ function updateLabels() {
   motorViz.displayAngle = ((quantizedAngle % 360) + 360) % 360;
   
   updateLabels();
+    updateIndicatorsAngle(motorViz.displayAngle);
+
 }
 
   function motorAnimationLoop(timestamp) {
@@ -248,4 +265,313 @@ function updateLabels() {
   motorViz.currentAngle = 0;
   motorViz.lastTimestamp = null;  // limpia el tiempo previo
   drawNeedle();                   // actualiza visualmente
+}
+
+
+  // === Voltage chart state ===
+  const voltageChart = {
+    canvas: null,
+    ctx: null,
+    data: [],          // array of { t: timestamp_ms, v: voltage }
+    maxPoints: 60,     // how many points to display (e.g. last 60 samples)
+    minVoltage: 0,
+    maxVoltage: 6,
+    samplingIntervalMs: 500 // random value every 500 ms (for now)
+  };
+
+  function initVoltageChart() {
+    voltageChart.canvas = document.getElementById('voltage-canvas');
+    if (!voltageChart.canvas) return;
+
+    // Proper canvas size
+    const rect = voltageChart.canvas.getBoundingClientRect();
+    voltageChart.canvas.width = rect.width;
+    voltageChart.canvas.height = rect.height;
+
+    voltageChart.ctx = voltageChart.canvas.getContext('2d');
+
+    // Start with some dummy data
+    const now = Date.now();
+    for (let i = 0; i < voltageChart.maxPoints; i++) {
+      voltageChart.data.push({
+        t: now - (voltageChart.maxPoints - i) * voltageChart.samplingIntervalMs,
+        v: 5.0
+      });
+    }
+
+    drawVoltageChart();
+    
+  }
+
+  // Call this when you have a new real voltage value
+  function updateVoltageChart(newVoltage) {
+    const now = Date.now();
+    voltageChart.data.push({ t: now, v: newVoltage });
+
+    if (voltageChart.data.length > voltageChart.maxPoints) {
+      voltageChart.data.shift();
+    }
+
+    const currentEl = document.getElementById('voltage-current');
+    const lastUpdateEl = document.getElementById('voltage-last-update');
+
+    if (currentEl) {
+      currentEl.textContent = `Voltage: ${newVoltage.toFixed(2)} V`;
+    }
+    if (lastUpdateEl) {
+      lastUpdateEl.textContent =
+        `Last update: ${new Date().toLocaleTimeString()}`;
+    }
+
+    drawVoltageChart();
+
+  updateIndicatorsVoltage(newVoltage);
+
+  }
+
+  function drawVoltageChart() {
+    const ctx = voltageChart.ctx;
+    const canvas = voltageChart.canvas;
+    if (!ctx || !canvas) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Background
+    ctx.fillStyle = '#f9fafc';
+    ctx.fillRect(0, 0, w, h);
+
+    // Draw grid
+    drawVoltageGrid(ctx, w, h);
+
+    if (voltageChart.data.length === 0) return;
+
+    // Determine X/Y scaling
+    const data = voltageChart.data;
+    const tMin = data[0].t;
+    const tMax = data[data.length - 1].t;
+    const tRange = Math.max(tMax - tMin, 1);
+
+    const vMin = voltageChart.minVoltage;
+    const vMax = voltageChart.maxVoltage;
+    const vRange = Math.max(vMax - vMin, 0.1);
+
+    // Line style
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#1976d2';
+    ctx.beginPath();
+
+    data.forEach((p, i) => {
+      const x = ((p.t - tMin) / tRange) * (w - 30) + 15; // small margin
+      const y = h - ((p.v - vMin) / vRange) * (h - 20) - 10;
+
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+
+    ctx.stroke();
+  }
+
+  function drawVoltageGrid(ctx, w, h) {
+    ctx.save();
+    ctx.strokeStyle = '#d0d4e0';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+
+    // Horizontal grid lines (0V, 2V, 4V, 6V)
+    const steps = 3;
+    for (let i = 0; i <= steps; i++) {
+      const y = h - (i / steps) * (h - 20) - 10;
+      ctx.beginPath();
+      ctx.moveTo(10, y);
+      ctx.lineTo(w - 10, y);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // === For now: random voltage simulation ===
+  function startRandomVoltageSimulation() {
+  if (voltageRandomInterval) return; // ya está corriendo
+
+  voltageRandomInterval = setInterval(() => {
+    const base = 5.0;
+    const noise = (Math.random() - 0.5) * 0.3; // ±0.15 V
+    const v = Math.max(
+      voltageChart.minVoltage,
+      Math.min(voltageChart.maxVoltage, base + noise)
+    );
+
+    updateVoltageChart(v);
+  }, voltageChart.samplingIntervalMs);
+}
+
+function stopRandomVoltageSimulation() {
+  if (voltageRandomInterval) {
+    clearInterval(voltageRandomInterval);
+    voltageRandomInterval = null;
+  }
+}
+
+
+  // Initialize when DOM is ready
+  document.addEventListener('DOMContentLoaded', () => {
+    initVoltageChart();
+      startMotorDataLogTimer();
+    });
+
+
+  function updateIndicatorsAngle(angleDeg) {
+  const el = document.getElementById('indicator-angle');
+  if (!el) return;
+  el.textContent = `${angleDeg.toFixed(1)}°`;
+}
+
+function updateIndicatorsVoltage(voltage) {
+  const vEl = document.getElementById('indicator-voltage');
+  const aEl = document.getElementById('indicator-alarm');
+  if (!vEl || !aEl) return;
+
+  vEl.textContent = `${voltage.toFixed(2)} V`;
+
+
+  const threshold = 5.0;
+
+ lastVoltageValue = voltage; // << guardar último voltaje
+
+  aEl.classList.remove('indicator-normal', 'indicator-overvoltage');
+
+  if (voltage > threshold) {
+    lastAlarmState = 'SOBRE-VOLTAJE'; // << guardar último estado
+    aEl.textContent = lastAlarmState;
+    aEl.classList.add('indicator-overvoltage');
+  } else {
+    lastAlarmState = 'NORMAL';
+    aEl.textContent = lastAlarmState;
+    aEl.classList.add('indicator-normal');
+  }
+}
+
+const motorDataLog = {
+  rows: [],                 // aquí guardamos los registros
+  samplingIntervalMs: 1000, // 1 segundo
+  timerId: null
+};
+
+// para compartir últimos valores de voltaje/alarma
+let lastVoltageValue = 5.0;
+let lastAlarmState = 'NORMAL';
+
+
+function startMotorDataLogTimer() {
+  if (motorDataLog.timerId) return;
+
+  motorDataLog.timerId = setInterval(() => {
+    // Solo registrar si el motor está corriendo
+    if (!motorViz || !motorViz.isRunning) return;
+
+    const userInput = document.getElementById('registro-usuario');
+    const dateInput = document.getElementById('registro-fecha');
+
+    const user = userInput?.value || 'Operador';
+    const date = dateInput?.value || new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString();
+
+    const dirStr = motorViz.direction === 'CCW' ? 'CCW' : 'CW';
+    const posDeg = motorViz.currentAngle || 0;
+    const volt = lastVoltageValue || 0;
+    const alarm = lastAlarmState || 'NORMAL';
+
+    const row = {
+      user,
+      date,
+      time: timeStr,
+      dir: dirStr,
+      position: posDeg,
+      voltage: volt,
+      alarm
+    };
+
+    motorDataLog.rows.push(row);
+    appendDataLogRow(row);
+  }, motorDataLog.samplingIntervalMs);
+}
+
+function appendDataLogRow(row) {
+  const tbody = document.getElementById('data-log-body');
+  const emptyMsg = document.getElementById('data-log-empty');
+  if (!tbody) return;
+
+  if (emptyMsg) {
+    emptyMsg.style.display = 'none';
+  }
+
+  const tr = document.createElement('tr');
+
+  tr.innerHTML = `
+    <td>${row.user}</td>
+    <td>${row.date}</td>
+    <td>${row.time}</td>
+    <td>${row.dir}</td>
+    <td>${row.position.toFixed(1)}°</td>
+    <td>${row.voltage.toFixed(2)} V</td>
+    <td>${row.alarm}</td>
+  `;
+
+  tbody.appendChild(tr);
+}
+
+async function saveDataLogToFile() {
+  if (!motorDataLog.rows.length) {
+    return;
+  }
+
+  try {
+    const result = await window.dataAPI.appendDataLog(motorDataLog.rows);
+    if (result.ok) {
+      console.log('Datos guardados en motor_data_log.txt');
+      motorDataLog.rows = [];
+      document.getElementById('data-log-body').innerHTML = '';
+      document.getElementById('data-log-empty').style.display = 'flex';
+    } else {
+      console.error('Error al guardar datos:', result.error || 'desconocido');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error al guardar datos.');
+  }
+}
+
+function applyManualMotorAngle() {
+  const input = document.getElementById('manual-angle-input');
+  if (!input) return;
+
+  const angle = Number(input.value);
+
+  if (isNaN(angle)) {
+
+    return;
+  }
+
+  // Solo permitir cuando el motor está detenido
+  if (motorViz && motorViz.isRunning) {
+
+    return;
+  }
+
+
+
+  // Actualizar estado del "motor" en la app
+  motorViz.currentAngle = angle;
+  motorViz.lastTimestamp = null; // resetea el tiempo para la animación
+
+  // Actualizar visualmente
+  drawNeedle();               // mueve la aguja
+
+
+
 }
