@@ -1,18 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema HMI - Control Motor</title>
+  <link rel="stylesheet" href="style.css">
+  
+</head>
+<body>
+  <div class="app">
+
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-title">
+        Sistema HMI - Control Motor 28BYJ-48
+      </div>
+
+      <div class="header-center">
+        <label for="com-select">Puerto COM:</label>
+        <select id="com-select">
+        </select>
+        <button onclick="connect()">Conectar</button>
+        <button onclick="disconnect()">Desconectar</button>
+      </div>
+
+      <div class="header-right">
+        <div class="status-indicator">
+          <span id="dot-connection" class="status-dot"></span>
+          <span id="status-connection">Desconectado</span>
+        </div>
+        <span class="clock">16:44:08</span>
+      </div>
+    </header>
+
+    <!-- SIDEBAR IZQUIERDA -->
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-title">CONTROL DEL MOTOR</div>
+        <div class="panel-body">
+          <label for="rpm-slider">RPM:</label>
+          <input type="range" id="rpm-slider" min="1" max="25" value="10" step="1">
+          
+          <span id="rpm-value">10</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">DIRECCIÓN Y MODO</div>
+        <div class="panel-body">
+          <button onclick="set_to_horario()">Horario</button>
+          <button onclick="set_to_antihorario()">Antihorario</button>
+          <button onclick="set_to_simple()">simple</button>
+          <button onclick="set_to_doble()">doble</button>
+          <button onclick="set_to_medio_paso()">medio paso</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">CONTROLES</div>
+        <div class="panel-body">
+          <button id="start-button" onclick="start_motor()">start</button>
+          <button id="stop-button" onclick="stop_motor()">stop</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">INDICADORES</div>
+        <div class="panel-body">
+          <!-- Posición actual, voltaje, alarma -->
+          Indicadores de posición, voltaje y estado de alarma...
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">REGISTRO DE DATOS</div>
+        <div class="panel-body">
+          <!-- Usuario, fecha, etc. -->
+          Campos de usuario, fecha y columnas de registro...
+        </div>
+      </section>
+    </aside>
+
+    <!-- PANEL CENTRAL: POSICIÓN DEL MOTOR -->
+    <main class="main">
+      <section class="panel">
+        <div class="panel-title">Posición del Motor (0-360°)</div>
+        <div class="panel-body">
+          <div class="motor-gauge-placeholder">
+            Aquí va el indicador circular del motor
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PANEL DERECHO: MONITOR DE VOLTAJE -->
+    <aside class="right">
+      <section class="panel">
+        <div class="panel-title">Monitor de Voltaje</div>
+        <div class="panel-body">
+          <div class="chart-placeholder">
+            Aquí va la gráfica de voltaje vs tiempo
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- PANEL INFERIOR: REGISTRO DEL SISTEMA -->
+    <section class="bottom">
+      <section class="panel">
+        <div class="panel-title">REGISTRO DEL SISTEMA</div>
+        <div class="panel-body">
+          <div class="log-area-placeholder">
+
+          </div>
+
+          <div class="data-table-tabs">
+            <span>Usuario</span>
+            <span>Fecha</span>
+            <span>Hora</span>
+            <span>Dirección</span>
+            <span>Posición</span>
+            <span>Voltaje</span>
+            <span>Alarma</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+  </div>
+</body>
+<script src="script.js"></script>
+</html>
+
 <script>
-  // Enviar texto al ESP32
-  function sendMessage() {
-    const input = document.getElementById('msg');
-    window.electronAPI.sendToSerial(input.value);
-  }
 
-  // Escuchar datos del ESP32
-  window.electronAPI.onSerialData((data) => {
-    const log = document.getElementById('log');
-    log.value += data + '\n';
-  });
 </script>
-
-<p>hola</p>
-<input id="msg" type="text">
-<button onclick="sendMessage()">Enviar</button>
-<textarea id="log" rows="10" cols="40"></textarea>
