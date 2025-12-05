@@ -482,7 +482,7 @@ function startMotorDataLogTimer() {
     const timeStr = now.toLocaleTimeString();
 
     const dirStr = motorViz.direction === 'CCW' ? 'CCW' : 'CW';
-    const posDeg = motorViz.currentAngle || 0;
+    const posDeg = motorViz.displayAngle || 0;
     const volt = lastVoltageValue || 0;
     const alarm = lastAlarmState || 'NORMAL';
 

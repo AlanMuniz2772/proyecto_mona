@@ -343,3 +343,11 @@
   font-size: 11px;
   padding: 4px 10px;
 }
+
+
+button {
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    
+}
+
